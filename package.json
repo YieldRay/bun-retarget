@@ -1,0 +1,14 @@
+{
+  "name": "retarget",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "retarget": "./src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.11"
+  }
+}
