@@ -1,6 +1,13 @@
-# retarget
+# bun-retarget
 
 Bundle TypeScript and retarget imports for any runtime or environment.
+
+Requires [Bun](https://bun.sh). Zero dependencies:
+
+```bash
+bun i -g bun-retarget
+retarget ./src/index.ts -h
+```
 
 | Target | Externals | Import style |
 |--------|-----------|-------------|
@@ -10,11 +17,6 @@ Bundle TypeScript and retarget imports for any runtime or environment.
 | `cdn` | All `package.json` deps | `from "https://esm.sh/lodash@^4.17.21"` |
 | `browser` | All `package.json` deps | npm → CDN, Node builtins → jspm browser shims |
 
-## Install
-
-```bash
-bun add -d retarget
-```
 
 ## CLI
 
@@ -50,7 +52,7 @@ retarget ./src/index.ts -t cdn --cdn https://unpkg.com/
 ## Programmatic API
 
 ```ts
-import { bundle } from "retarget";
+import { bundle } from "bun-retarget";
 
 // In-memory (no file written)
 const { code } = await bundle({

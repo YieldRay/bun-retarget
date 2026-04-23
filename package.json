@@ -1,14 +1,23 @@
 {
-  "name": "retarget",
+  "name": "bun-retarget",
   "version": "0.1.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "retarget": "./src/cli.ts"
   },
   "bin": {
     "retarget": "./src/cli.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.11"
+  },
+  "engines": {
+    "bun": "*"
   }
 }
