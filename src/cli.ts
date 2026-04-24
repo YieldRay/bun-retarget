@@ -12,6 +12,7 @@ const { values, positionals } = parseArgs({
     "node-prefix": { type: "boolean", default: false },
     cdn: { type: "string" },
     "package-json": { type: "string" },
+    define: { type: "string", short: "d", multiple: true },
     help: { type: "boolean", short: "h" },
   },
   strict: true,
@@ -33,6 +34,7 @@ ${styleText("bold", "Options:")}
       ${styleText("cyan", "--node-prefix")}          Add node: prefix to bare Node builtin imports. Always on for deno/cdn.
       ${styleText("cyan", "--cdn")} <url>            CDN base URL for cdn/browser targets. Default: https://esm.sh/
       ${styleText("cyan", "--package-json")} <path>  Path to package.json. Default: nearest from entry point.
+  ${styleText("cyan", "-d, --define")} <k=v>         Compile-time replacement (repeatable). e.g. -d process.env.NODE_ENV='"production"'
   ${styleText("cyan", "-h, --help")}                 Show this help message.
 
 ${styleText("bold", "Targets:")}
@@ -47,6 +49,7 @@ ${styleText("bold", "Examples:")}
   retarget ./src/index.ts -t node -o dist/index.js # write file
   retarget ./src/index.ts -t cdn                   # esm.sh URLs
   retarget ./src/index.ts -t browser               # browser-ready with shims
+  retarget ./src/index.ts -t node -d process.env.NODE_ENV='"production"'
   retarget ./src/index.ts -t deno | deno check -   # pipe
 `.trim();
 
@@ -67,6 +70,20 @@ if (!VALID_TARGETS.has(target)) {
   process.exit(1);
 }
 
+// Parse --define key=value pairs into a Record
+let define: Record<string, string> | undefined;
+if (values.define?.length) {
+  define = {};
+  for (const pair of values.define) {
+    const eq = pair.indexOf("=");
+    if (eq === -1) {
+      console.error(styleText("red", `Error: invalid --define "${pair}". Expected key=value format.`));
+      process.exit(1);
+    }
+    define[pair.slice(0, eq)] = pair.slice(eq + 1);
+  }
+}
+
 try {
   const result = await bundle({
     entrypoint,
@@ -75,6 +92,7 @@ try {
     nodePrefix: values["node-prefix"],
     cdn: values.cdn,
     packageJson: values["package-json"],
+    define,
   });
 
   if (result.outfile) {

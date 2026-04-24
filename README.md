@@ -5,18 +5,19 @@ Bundle TypeScript and retarget imports for any runtime or environment.
 Requires [Bun](https://bun.sh). Zero dependencies:
 
 ```bash
-bun i -g bun-retarget
+bun i -g https://github.com/yieldray/bun-retarget
 retarget ./src/index.ts -h
 ```
 
-| Target | Externals | Import style |
-|--------|-----------|-------------|
-| `bundle` | None — everything inlined | N/A |
-| `node` | All `package.json` deps | `from "lodash"` |
-| `deno` | All `package.json` deps | `from "npm:lodash@^4.17.21"`, `from "node:fs"` |
-| `cdn` | All `package.json` deps | `from "https://esm.sh/lodash@^4.17.21"` |
-| `browser` | All `package.json` deps | npm → CDN, Node builtins → jspm browser shims |
+| Target    | Externals                 | Import style                                   |
+| --------- | ------------------------- | ---------------------------------------------- |
+| `bundle`  | None — everything inlined | N/A                                            |
+| `node`    | All `package.json` deps   | `from "lodash"`                                |
+| `deno`    | All `package.json` deps   | `from "npm:lodash@^4.17.21"`, `from "node:fs"` |
+| `cdn`     | All `package.json` deps   | `from "https://esm.sh/lodash@^4.17.21"`        |
+| `browser` | All `package.json` deps   | npm → CDN, Node builtins → jspm browser shims  |
 
+> Note: the browser target, unlike [bun's browser target](https://bun.com/docs/bundler#target), will convert node builtins to shims from [@jspm/core](https://github.com/jspm/jspm-core).
 
 ## CLI
 
@@ -35,6 +36,10 @@ retarget ./src/index.ts -t browser
 
 # Custom CDN base
 retarget ./src/index.ts -t cdn --cdn https://unpkg.com/
+
+# Compile-time replacements
+retarget ./src/index.ts -t node -d process.env.NODE_ENV='"production"'
+retarget ./src/index.ts -t browser -d import.meta.env.MODE='"prod"' -d DEBUG='false'
 ```
 
 ### Options
@@ -46,6 +51,7 @@ retarget ./src/index.ts -t cdn --cdn https://unpkg.com/
     --node-prefix          Add node: prefix to bare Node builtin imports. Always on for deno/cdn.
     --cdn <url>            CDN base URL for cdn/browser targets. Default: https://esm.sh/
     --package-json <path>  Path to package.json. Default: nearest from entry point.
+-d, --define <key=value>   Compile-time replacement (repeatable). Value is a JS expression.
 -h, --help                 Show this help message.
 ```
 
@@ -73,12 +79,13 @@ const result = await bundle({
 
 ```ts
 interface BundleOptions {
-  entrypoint: string;          // entry point to bundle
-  target: Target;              // "bundle" | "node" | "deno" | "cdn" | "browser"
-  outfile?: string;            // output file path; omit for in-memory only
-  nodePrefix?: boolean;        // add node: prefix to bare builtins (always on for deno/cdn)
-  cdn?: string;                // CDN base URL for cdn/browser targets, default "https://esm.sh/"
-  packageJson?: string;        // path to package.json; default: nearest from entry point
+  entrypoint: string; // entry point to bundle
+  target: Target; // "bundle" | "node" | "deno" | "cdn" | "browser"
+  outfile?: string; // output file path; omit for in-memory only
+  nodePrefix?: boolean; // add node: prefix to bare builtins (always on for deno/cdn)
+  cdn?: string; // CDN base URL for cdn/browser targets, default "https://esm.sh/"
+  define?: Record<string, string>; // compile-time replacements, e.g. { "process.env.NODE_ENV": '"production"' }
+  packageJson?: string; // path to package.json; default: nearest from entry point
   buildOptions?: Partial<BuildConfig>; // extra Bun.build options
 }
 ```
@@ -88,8 +95,8 @@ interface BundleOptions {
 ```ts
 interface BundleResult {
   target: Target;
-  code: string;         // the bundled code
-  outfile?: string;     // file path written to, if outfile was provided
+  code: string; // the bundled code
+  outfile?: string; // file path written to, if outfile was provided
 }
 ```
 

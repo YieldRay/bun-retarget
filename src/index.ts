@@ -1,13 +1,13 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import type { BuildConfig } from "bun";
+import { Transpiler, build, type BuildConfig } from "bun";
 
 // ─── Types ───
 
 export type Target = "bundle" | "node" | "deno" | "cdn" | "browser";
 
-export interface BundleOptions {
+export interface BundleOptions extends Pick<BuildConfig, "define"> {
   /** Entry point to bundle */
   entrypoint: string;
   /** Which target to build */
@@ -39,7 +39,7 @@ const NODE_BUILTINS = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
 function isNodeBuiltin(specifier: string): boolean {
   if (specifier.startsWith("node:")) return true;
   if (NODE_BUILTINS.has(specifier)) return true;
-  const base = specifier.split("/")[0];
+  const base = specifier.split("/")[0]!;
   return NODE_BUILTINS.has(base);
 }
 
@@ -55,7 +55,7 @@ function getPackageName(specifier: string): string {
     const parts = specifier.split("/");
     return parts.slice(0, 2).join("/");
   }
-  return specifier.split("/")[0];
+  return specifier.split("/")[0]!;
 }
 
 /**
@@ -68,7 +68,7 @@ function scanImports(code: string) {
     const eol = code.indexOf("\n");
     scannable = code.slice(eol + 1);
   }
-  const transpiler = new Bun.Transpiler({ loader: "js" });
+  const transpiler = new Transpiler({ loader: "js" });
   return transpiler.scanImports(scannable);
 }
 
@@ -159,7 +159,15 @@ function rewriteImportsForCdn(code: string, depVersions: Map<string, string>, cd
     if (rewrites.has(imp.path)) continue;
     const specifier = imp.path;
 
-    if (specifier.startsWith("node:") || specifier.startsWith("npm:") || specifier.startsWith(".") || specifier.startsWith("/") || specifier.startsWith("http")) continue;
+    if (
+      specifier.startsWith("node:") ||
+      specifier.startsWith("npm:") ||
+      specifier.startsWith(".") ||
+      specifier.startsWith("/") ||
+      specifier.startsWith("http://") ||
+      specifier.startsWith("https://")
+    )
+      continue;
 
     if (isNodeBuiltin(specifier)) {
       rewrites.set(specifier, `node:${specifier}`);
@@ -191,7 +199,14 @@ function rewriteImportsForBrowser(code: string, depVersions: Map<string, string>
     if (rewrites.has(imp.path)) continue;
     const specifier = imp.path;
 
-    if (specifier.startsWith("npm:") || specifier.startsWith(".") || specifier.startsWith("/") || specifier.startsWith("http")) continue;
+    if (
+      specifier.startsWith("npm:") ||
+      specifier.startsWith(".") ||
+      specifier.startsWith("/") ||
+      specifier.startsWith("http://") ||
+      specifier.startsWith("https://")
+    )
+      continue;
 
     // Node builtin — shim via jspm
     if (specifier.startsWith("node:")) {
@@ -266,6 +281,7 @@ export async function bundle(options: BundleOptions): Promise<BundleResult> {
     packageJson,
     nodePrefix,
     cdn = "https://esm.sh/",
+    define,
     buildOptions = {},
   } = options;
 
@@ -283,9 +299,10 @@ export async function bundle(options: BundleOptions): Promise<BundleResult> {
     format: "esm",
     // "bundle" inlines everything; "node" and "deno" externalize deps
     ...(target === "bundle" ? {} : { external: allExternal }),
+    ...(define ? { define } : {}),
   };
 
-  const output = await Bun.build(config);
+  const output = await build(config);
 
   if (!output.success) {
     const messages = output.logs.map((l) => String(l)).join("\n");
@@ -293,7 +310,7 @@ export async function bundle(options: BundleOptions): Promise<BundleResult> {
   }
 
   // Extract the single output artifact
-  let code = await output.outputs[0].text();
+  let code = await output.outputs[0]!.text();
 
   // Post-process imports based on target
   if (target === "deno") {
@@ -308,11 +325,20 @@ export async function bundle(options: BundleOptions): Promise<BundleResult> {
 
   // Write to disk if outfile was specified
   if (outfile) {
-    await Bun.write(outfile, code);
+    writeFileSync(outfile, code);
   }
 
   return { target, code, outfile };
 }
 
 // Re-export for convenience
-export { NODE_BUILTINS, isNodeBuiltin, getPackageName, rewriteNodePrefixes, rewriteImportsForDeno, rewriteImportsForCdn, rewriteImportsForBrowser, readDeps };
+export {
+  NODE_BUILTINS,
+  isNodeBuiltin,
+  getPackageName,
+  rewriteNodePrefixes,
+  rewriteImportsForDeno,
+  rewriteImportsForCdn,
+  rewriteImportsForBrowser,
+  readDeps,
+};
