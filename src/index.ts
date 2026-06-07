@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { Transpiler, build, type BuildConfig } from "bun";
@@ -325,6 +325,7 @@ export async function bundle(options: BundleOptions): Promise<BundleResult> {
 
   // Write to disk if outfile was specified
   if (outfile) {
+    mkdirSync(dirname(outfile), { recursive: true });
     writeFileSync(outfile, code);
   }
 
