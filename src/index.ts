@@ -20,6 +20,8 @@ export interface BundleOptions extends Pick<BuildConfig, "define"> {
   nodePrefix?: boolean;
   /** CDN base URL for the cdn target. Default: "https://esm.sh/" */
   cdn?: string;
+  /** Minify the output. Default: false */
+  minify?: boolean;
   /** Override Bun.build options applied to the target */
   buildOptions?: Partial<BuildConfig>;
 }
@@ -75,18 +77,26 @@ function scanImports(code: string) {
 /**
  * Apply a specifier rewrite map to bundled code.
  * Replaces specifiers in `from "..."`, `import("...")`, and `import "..."` forms.
+ * Handles both normal and minified output (with or without space after `from`/`import`).
  */
 function applyRewrites(code: string, rewrites: Map<string, string>): string {
   if (rewrites.size === 0) return code;
 
   let result = code;
   for (const [original, rewritten] of rewrites) {
+    // from "..." and from"..." (minified)
     result = result.replaceAll(`from "${original}"`, `from "${rewritten}"`);
     result = result.replaceAll(`from '${original}'`, `from '${rewritten}'`);
+    result = result.replaceAll(`from"${original}"`, `from"${rewritten}"`);
+    result = result.replaceAll(`from'${original}'`, `from'${rewritten}'`);
+    // import("...") and import("...")
     result = result.replaceAll(`import("${original}")`, `import("${rewritten}")`);
     result = result.replaceAll(`import('${original}')`, `import('${rewritten}')`);
+    // import "..." and import"..."
     result = result.replaceAll(`import "${original}"`, `import "${rewritten}"`);
     result = result.replaceAll(`import '${original}'`, `import '${rewritten}'`);
+    result = result.replaceAll(`import"${original}"`, `import"${rewritten}"`);
+    result = result.replaceAll(`import'${original}'`, `import'${rewritten}'`);
   }
   return result;
 }
@@ -282,6 +292,7 @@ export async function bundle(options: BundleOptions): Promise<BundleResult> {
     nodePrefix,
     cdn = "https://esm.sh/",
     define,
+    minify = false,
     buildOptions = {},
   } = options;
 
@@ -297,6 +308,7 @@ export async function bundle(options: BundleOptions): Promise<BundleResult> {
     entrypoints: [entrypoint],
     target: "node",
     format: "esm",
+    minify,
     // "bundle" inlines everything; "node" and "deno" externalize deps
     ...(target === "bundle" ? {} : { external: allExternal }),
     ...(define ? { define } : {}),

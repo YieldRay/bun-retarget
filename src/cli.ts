@@ -13,6 +13,7 @@ const { values, positionals } = parseArgs({
     cdn: { type: "string" },
     "package-json": { type: "string" },
     define: { type: "string", short: "d", multiple: true },
+    minify: { type: "boolean", short: "m", default: false },
     help: { type: "boolean", short: "h" },
   },
   strict: true,
@@ -35,6 +36,7 @@ ${styleText("bold", "Options:")}
       ${styleText("cyan", "--cdn")} <url>            CDN base URL for cdn/browser targets. Default: https://esm.sh/
       ${styleText("cyan", "--package-json")} <path>  Path to package.json. Default: nearest from entry point.
   ${styleText("cyan", "-d, --define")} <k=v>         Compile-time replacement (repeatable). e.g. -d process.env.NODE_ENV='"production"'
+  ${styleText("cyan", "-m, --minify")}               Minify the output (whitespace, syntax, identifiers).
   ${styleText("cyan", "-h, --help")}                 Show this help message.
 
 ${styleText("bold", "Targets:")}
@@ -93,6 +95,7 @@ try {
     cdn: values.cdn,
     packageJson: values["package-json"],
     define,
+    minify: values.minify,
   });
 
   if (result.outfile) {

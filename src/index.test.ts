@@ -417,4 +417,59 @@ describe("bundle()", () => {
     // Should not contain the default inlined value from the test runner env
     expect(result.code).not.toContain('"test"');
   });
+
+  // ─── minify ───
+
+  it("minify produces smaller output", async () => {
+    const normal = await bundle({
+      entrypoint: FIXTURE_ENTRY,
+      target: "node",
+      packageJson: FIXTURE_PKG,
+    });
+    const minified = await bundle({
+      entrypoint: FIXTURE_ENTRY,
+      target: "node",
+      packageJson: FIXTURE_PKG,
+      minify: true,
+    });
+
+    expect(minified.code.length).toBeLessThan(normal.code.length);
+  });
+
+  it("minify with deno target still rewrites imports correctly", async () => {
+    const result = await bundle({
+      entrypoint: FIXTURE_ENTRY,
+      target: "deno",
+      packageJson: FIXTURE_PKG,
+      minify: true,
+    });
+
+    expect(result.code).toContain("npm:lodash-es@^4.17.21");
+    expect(result.code).toContain("node:fs");
+    expect(result.code).toContain("node:path");
+  });
+
+  it("minify with cdn target still rewrites imports correctly", async () => {
+    const result = await bundle({
+      entrypoint: FIXTURE_ENTRY,
+      target: "cdn",
+      packageJson: FIXTURE_PKG,
+      minify: true,
+    });
+
+    expect(result.code).toContain("https://esm.sh/lodash-es@^4.17.21");
+    expect(result.code).toContain("node:fs");
+  });
+
+  it("minify with browser target still rewrites imports correctly", async () => {
+    const result = await bundle({
+      entrypoint: FIXTURE_ENTRY,
+      target: "browser",
+      packageJson: FIXTURE_PKG,
+      minify: true,
+    });
+
+    expect(result.code).toContain("https://esm.sh/lodash-es@^4.17.21");
+    expect(result.code).toContain("@jspm/core/nodelibs/browser/");
+  });
 });
